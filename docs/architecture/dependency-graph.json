@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "name": "ui-mcp",
+    "name": "@danielsimonjr/ui-mcp",
     "schemaVersion": "2.0.0",
     "language": "csharp",
     "totalFiles": 25,
