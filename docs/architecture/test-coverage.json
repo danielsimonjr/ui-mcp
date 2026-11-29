@@ -5,6 +5,8 @@
     "testedCount": 14,
     "untestedCount": 0,
     "coveragePercent": "100.0",
+    "coverageBasis": "namespace-import",
+    "coverageCaveat": "Coverage is counted by namespace import. A C# `using` directive usually names a namespace, not a type, so a test covers every file that declares the namespace. A namespace import does not show that a test uses the file. A test in the same namespace, or in a nested namespace, needs no `using` and does not count. The percentage can be too high or too low.",
     "effectiveCoverage": {
       "policyLoaded": false,
       "activeFiles": 14,
