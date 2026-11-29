@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The dependency graph has the package name.** The graph reports are regenerated with repo-tools 2.8.0. The graph name was `ui-mcp`; it is now `@danielsimonjr/ui-mcp`, the name in package.json. TEST_COVERAGE.md stays hand-written.
+
 ## [0.1.6] - 2026-10-22
 
 ### Added
