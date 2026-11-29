@@ -147,3 +147,20 @@ jobs:
           "@
             exit 1
           }
+
+      - name: Diagnostic upload of the rebuilt bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundlecheck
+          path: |
+            ${{ runner.temp }}/bundlecheck
+            obj/**/project.assets.json
+            src/UiMcp/obj/project.assets.json
+      - name: Diagnostic environment
+        if: always()
+        shell: pwsh
+        run: |
+          dotnet --info
+          Get-ChildItem "$env:ProgramFiles\dotnet\packs" | ForEach-Object { $_.Name; Get-ChildItem $_.FullName | ForEach-Object { "   " + $_.Name } }
+          Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sdk.net.ref" -ErrorAction SilentlyContinue
