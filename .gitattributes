@@ -1,5 +1,4 @@
-# The bundle is rebuilt in CI and compared with the committed file byte for byte. The PDB inside
-# the bundle stores a checksum of each source file, so the line endings of the .cs files change
-# the bytes. This rule gives every checkout the same source bytes, whatever core.autocrlf says on
-# the machine. CRLF is the form that a Windows checkout has, and Windows is where the bundle builds.
+# Every checkout gets the same source bytes, whatever core.autocrlf says on the machine.
+# The bundle has no PDB, so line endings no longer change it; build and test PDBs still store
+# a checksum of each source file. CRLF is the form that a Windows checkout has.
 *.cs text eol=crlf
