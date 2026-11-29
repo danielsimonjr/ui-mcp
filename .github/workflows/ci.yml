@@ -122,9 +122,9 @@ jobs:
       #
       # The step compares the SHA256 of the two files and prints both hashes and both lengths.
       # Length alone passes for a different build (the same commit built with two package versions
-      # gives one length and two hashes). The hash holds because .gitattributes pins the line
-      # endings of the .cs files (the PDB stores a checksum of each source file), so every checkout
-      # holds the same source bytes. This step runs last, after the artifact steps.
+      # gives one length and two hashes). The hash holds because the single-file publish has no
+      # PDB (Directory.Build.props), so the runtimes on the runner image do not change the bytes.
+      # This step runs last, after the artifact steps.
       - name: Bundle is not stale
         shell: pwsh
         run: |
