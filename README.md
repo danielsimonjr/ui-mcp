@@ -34,7 +34,8 @@ never as `0` — a blind spot displayed as a green zero reads as health.
 
 ## Documentation
 
-The counts in these documents come from a parse of the source, and a gate re-checks them. The
+Start at the [docs index](docs/README.md). The counts in these documents come from a parse of the
+source, and a gate re-checks them. The
 gate exits non-zero when the code moves (`repo-tools check . --docs=docs/architecture`). A claim
 that the gate cannot measure names its source in the document.
 

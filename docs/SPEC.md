@@ -3,7 +3,9 @@
 An MCP server that hosts a native Windows window and renders catalog-constrained JSON UI trees.
 Any agent connected to the host can draw to it; nothing else can.
 
-Status: **specification. No code yet.** Written in ASD-STE100 Simplified Technical English.
+Status: **specification; the v0.1 code has shipped and the server runs.** The current version lives
+in `.claude-plugin/plugin.json`. This file records the design intent; `docs/architecture/` records
+the as-built state. Written in ASD-STE100 Simplified Technical English.
 
 ---
 
@@ -69,9 +71,9 @@ visual output. That is what makes it testable without a window (§7).
 
 | Tool | Input | Returns | Notes |
 |---|---|---|---|
-| `ui_open` | `title?`, `topmost?`, `width?`, `height?` | window id | Idempotent. A second call focuses the existing window. |
-| `ui_render` | `tree` (catalog JSON), `data?` | `{ok, rejected?}` | Full replace. Validates BEFORE touching the UI. |
-| `ui_update` | `path`, `value` | `{ok}` | Patch one bound value without a full re-render. |
+| `ui_open` | `title?`, `topmost?`, `width?`, `height?` | `{ok, title}` | Idempotent. A second call focuses the existing window. |
+| `ui_render` | `tree` (catalog JSON object or string), `data?` | `{ok, nodeCount, treeHash}` or `{ok: false, rejected}` | Full replace. Validates BEFORE touching the UI. |
+| `ui_update` | `path`, `value` | `{ok}` | **Not implemented — deferred to v0.2.** |
 | `ui_status` | — | window state, last render, tree hash | Must report **UNKNOWN** for anything it cannot measure. |
 | `ui_close` | — | `{ok}` | Window closes; server stays up. |
 
@@ -131,6 +133,9 @@ Carried unchanged from the JS renderer. Each exists because of a real incident.
 passes a naive "it rejected the bad input" suite. Each rejection test is paired with a valid case
 that must pass, so the test can distinguish "correctly refused" from "refuses everything".
 
+**Status:** all of the above is implemented. Live counts are in
+[architecture/TEST_COVERAGE.md](architecture/TEST_COVERAGE.md).
+
 ---
 
 ## 8. Project layout — mirrors Windows-mcp
@@ -139,12 +144,16 @@ that must pass, so the test can distinguish "correctly refused" from "refuses ev
 ui-mcp/
   src/UiMcp/                 net9.0-windows, <UseWPF>true</UseWPF>, OutputType Exe
   src/UiMcp.Abstractions/    catalog records, validation result types (no WPF reference)
-  tests/UiMcp.Tests/         xunit + FluentAssertions
-  bundle/UiMcp.exe           self-contained publish output, committed
+  tests/UiMcp.Tests/         xunit + FluentAssertions + Moq
+  bundle/UiMcp.exe           framework-dependent single-file publish output, committed
+  npm-bin/ui-mcp.js          Node launcher; package.json is the npm manifest
   .claude-plugin/plugin.json
   .mcp.json                  ${CLAUDE_PLUGIN_ROOT}/bundle/UiMcp.exe
   global.json                SDK pin, exact version, rollForward disable
+  tools/probe-desktop.ps1    desktop-availability probe (see 10.1)
   docs/SPEC.md               this file
+  docs/architecture/         as-built documents, checked by the docs gate
+  docs/README.md             index of the documents
 ```
 
 **`UiMcp.Abstractions` must not reference WPF.** That is what keeps the validator and the path
@@ -158,19 +167,24 @@ Packages: `ModelContextProtocol` 2.2.0 (MCP `2026-07-28`) · `Microsoft.Extensio
 
 ## 9. v0.1 definition of done
 
-Not shippable until every line is true:
+The original ship gate. Completed lines are struck with their evidence. Two lines are still open.
 
-- [ ] `ui_open`, `ui_render`, `ui_status`, `ui_close` implemented (`ui_update` may slip to v0.2)
-- [ ] All nine catalog components render
-- [ ] Validator rejects: unknown component, unknown prop, missing required prop, bad prop type,
-      over-depth, over-width, prototype path
-- [ ] Every rejection test paired with a passing positive control
+- [x] ~~`ui_open`, `ui_render`, `ui_status`, `ui_close` implemented (`ui_update` may slip to v0.2)~~
+      (done, 6df30b6; `ui_update` slipped to v0.2 — see 4)
+- [x] ~~All nine catalog components render~~ (done, 8acfa5c)
+- [x] ~~Validator rejects: unknown component, unknown prop, missing required prop, bad prop type,
+      over-depth, over-width, prototype path~~ (done, 40e7884; unknown node keys and a line-feed
+      path ending refused in #13)
+- [x] ~~Every rejection test paired with a passing positive control~~ (done, 40e7884)
 - [ ] Renders the real `data.json` from both machines, and the EVO block shows UNKNOWN when the
-      peer is unreachable
-- [ ] `dotnet test` green, `dotnet build` warning-clean
-- [ ] `bundle/UiMcp.exe` published and launched from a clean shell
-- [ ] Registered in the marketplace and **confirmed serving tools in a live session** — installed
-      is not the same as serving
+      peer is unreachable. Partly done: one machine's `briefing.ps1 -Json` output rendered live in
+      8acfa5c; the both-machines run is not evidenced in this repository.
+- [x] ~~`dotnet test` green, `dotnet build` warning-clean~~ (done, CI since 238895b;
+      `.github/workflows/ci.yml` runs build and test)
+- [x] ~~`bundle/UiMcp.exe` published and launched from a clean shell~~ (done, cc03a44; CI compares
+      the bundle SHA256 since 0e2a7ba)
+- [ ] ~~Registered in the marketplace~~ (done, 3b5e39b) and **confirmed serving tools in a live
+      session** — installed is not the same as serving. Still open; see `todo.md`.
 
 ---
 
@@ -180,7 +194,7 @@ Not shippable until every line is true:
 |---|---|
 | ~~A stdio MCP server may have no desktop to draw on~~ **PARTLY RETIRED 2026-08-15 — see 10.1** | Measured, not assumed. Retired for the production path; the S4U case named below is still open. |
 | Two agents render to one window and fight | v0.1: last write wins, and `ui_status` reports which agent rendered last. Arbitration is a v0.2 question. |
-| WPF crash takes the MCP server down | Host the UI thread with a supervisor; a dead window must not kill tool serving. `ui_status` reports `windowAlive=false`. |
+| ~~WPF crash takes the MCP server down~~ (done, f1b15f6) | The UI thread runs under a supervisor; a dead window does not kill tool serving. `ui_status` reports `windowAlive=false`. |
 | ~~Bundled exe grows large (self-contained + WPF)~~ **MEASURED AND DECIDED 2026-08-15 — see 10.2** | Framework-dependent, 28.42 MB. Self-contained measured 153.7 MB and was rejected. |
 
 ### 10.1 Desktop availability — measured 2026-08-15
@@ -209,10 +223,11 @@ and is the case that plausibly has none. Measured ancestry:
 uses S4U today, so the case does not currently arise. **If the host is ever moved to an S4U
 trigger, re-run the probe before assuming the window still appears.**
 
-**Residual, stated rather than glossed:** the probe proves a *descendant* of an MCP server can
-create a window. ui-mcp will create it *in its own process*. Session, window station and desktop
-are inherited by children, so the gap is small - but it is a gap, and it closes for good the first
-time `ui_open` puts a real window on screen.
+**Residual — CLOSED 2026-08-15:** the probe proved a *descendant* of an MCP server can create a
+window; ui-mcp creates it *in its own process*. `ui_open` was driven over stdio, and an
+independent process observed the real window (`MainWindowTitle: ui-mcp e2e`, `windowAlive: true`
+— commit 6df30b6). Session, window station and desktop are inherited by children, and the
+in-process case is measured too.
 
 ### 10.2 Deployment model — decided 2026-08-15
 
